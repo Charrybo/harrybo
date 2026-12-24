@@ -30,7 +30,7 @@ function windFactor(kind) {
 const MAX_CLIMB = 9;
 const WORM_HP = 100;
 const RETREAT = 3.0;
-const TELEPORT_RANGE = 320;
+const TELEPORT_RANGE = 560;
 
 export const WEAPON_LIST = [
   { id: "bazooka", name: "火箭筒", ammo: Infinity, group: "charge" },
@@ -1400,7 +1400,7 @@ export class Battle {
     if (this.pending !== "airstrike" && this.pending !== "teleport") return;
     if (!this.pendingMark) {
       if (this.pending === "teleport" && Math.hypot(wx - this.cur.x, wy - this.cur.y) > TELEPORT_RANGE) {
-        this._banner("超出传送范围");
+        this._banner("超出传送范围（最远 " + TELEPORT_RANGE + "）");
         return;
       }
       if (this.pending === "teleport" && (this.t.solid(wx, wy) || this.t.solid(wx, wy - 12) || wy > this.t.waterY - 20)) {
