@@ -892,7 +892,8 @@ export class Battle {
 
   _beginCharge() {
     if (this.inputLock > 0 || this.phase !== "control") return;
-    if (this.ammo[this.weapon] <= 0) return;
+    // 已挂绳时允许继续按开火松开绳子
+    if (this.ammo[this.weapon] <= 0 && !(this.weapon === "rope" && this.cur && this.cur.rope)) return;
     if (this.weapon === "homing" && !this.homeLocked) {
       this._banner("请先点选目标位置");
       return;
@@ -966,7 +967,7 @@ export class Battle {
     const w = this.cur;
     const d = aimDir(w);
     const id = this.weapon;
-    if (this.ammo[id] <= 0) return;
+    if (this.ammo[id] <= 0 && !(id === "rope" && w.rope)) return;
     if (id === "skip") {
       this._skip();
       return;
@@ -981,6 +982,8 @@ export class Battle {
       return;
     }
     if (id === "rope") {
+      // 已挂绳时空 ammo 也允许再点一次松开
+      if (!w.rope && this.ammo[id] <= 0) return;
       this._shootRope();
       return;
     }
@@ -1113,7 +1116,7 @@ export class Battle {
 
   _shotgun() {
     if (this.shotgunLeft <= 0) this.shotgunLeft = 2;
-    for (let i = 0; i < 7; i++) this._ray(this.cur, 5, 16, 28, 0.42);
+    for (let i = 0; i < 7; i++) this._ray(this.cur, 5, 16, 28, 0.42, 55);
     this.shotgunLeft -= 1;
     Sfx.fire();
     if (this.shotgunLeft === 1) this._log(this.cur.name + " 霰弹枪齐射", this.turnTeam);
@@ -1132,21 +1135,27 @@ export class Battle {
     this.uziLeft -= 1;
     const w = this.cur;
     if (w && w.alive) {
-      this._ray(w, 4, 10, 12, 0.14);
+      this._ray(w, 4, 10, 12, 0.14, 80);
       Sfx.hit();
     }
   }
 
-  _ray(w, dmg, blast, rad, spread) {
+  _ray(w, dmg, blast, rad, spread, maxSteps) {
     const d = aimDir(w);
     const ang = Math.atan2(d.y, d.x) + (this.rng() - 0.5) * spread;
     const dx = Math.cos(ang);
     const dy = Math.sin(ang);
     let x = w.x + dx * 12;
     let y = w.y - 10 + dy * 12;
-    for (let i = 0; i < 420; i++) {
+    // 射程限制：散弹 ~220px（55 步×4），冲锋枪 ~320px（80 步×4），默认 ~1680px
+    const limit = maxSteps || 420;
+    for (let i = 0; i < limit; i++) {
       x += dx * 4;
       y += dy * 4;
+      // 距离衰减：超过 60% 射程后伤害线性降到 40%
+      const distFrac = i / limit;
+      const falloff = distFrac > 0.6 ? 1 - (distFrac - 0.6) * 1.5 : 1;
+      const curDmg = Math.max(1, dmg * falloff);
       if (i % 3 === 0) {
         this.particles.push({
           x,
@@ -1159,13 +1168,15 @@ export class Battle {
         });
       }
       if (this.t.solid(x, y) || y > this.t.waterY) {
-        this._explode(x, y, rad, dmg, blast, w);
+        // 射线武器只打 3-5px 小孔，不产生范围爆炸
+        this.t.carve(x, y, rad > 18 ? 4 : 3);
         return;
       }
       for (const o of this._worms()) {
         if (!o.alive || o === w) continue;
         if (Math.hypot(o.x - x, o.y - 10 - y) < 14) {
-          this._explode(x, y, rad * 0.7, dmg, blast, w);
+          this._hurt(o, curDmg | 0, dx * 1.6, dy * 1.6 - 0.6, "中弹了");
+          this.t.carve(x, y, 3);
           return;
         }
       }
@@ -1237,7 +1248,7 @@ export class Battle {
       const dist = Math.hypot(dx, dy);
       const forward = dx * w.facing >= -14;
       if (dist < reach + 8 && (forward || dist < 22)) {
-        this._hurt(o, 8, w.facing * 7.2, -2.6, "被击飞", true);
+        this._hurt(o, 22, w.facing * 7.2, -2.6, "被击飞", true);
         this.watch = { x: fx, y: fy };
         hit = true;
       }
@@ -1252,6 +1263,13 @@ export class Battle {
   _shootRope() {
     const w = this.cur;
     if (!w || !w.alive) return false;
+    // 已有绳子：再点一次开火 = 松开绳子
+    if (w.rope) {
+      w.rope = null;
+      w.vy = Math.min(w.vy, 0);
+      this._log(w.name + " 松开绳子", this.turnTeam);
+      return true;
+    }
     const d = aimDir(w);
     const step = 2;
     const max = 460;
@@ -1315,7 +1333,7 @@ export class Battle {
       this._banner("喷气关闭");
       return;
     }
-    if (this.ammo.jetpack <= 0 && this.jetFuel <= 0) return;
+    if (this.ammo.jetpack <= 0) return;
     this._consume();
     this.jetOn = true;
     this.jetFuel = 100;
@@ -1362,6 +1380,11 @@ export class Battle {
     const d = aimDir(w);
     const x = w.x + d.x * 40;
     const y = w.y - 8 + d.y * 40;
+    // 桥板不能直接戳进固体地形
+    if (this.t.solid(x, y)) {
+      this._banner("这里架不了桥板");
+      return;
+    }
     this.t.addGirder(x, y, 86, 12, this.girderAng);
     this._consume();
     Sfx.click();
@@ -1398,12 +1421,15 @@ export class Battle {
     if (this.phase !== "control") return;
     if (!this._canControl() && !this._aiControl()) return;
     if (this.pending !== "airstrike" && this.pending !== "teleport") return;
+    // 落点夹到世界边界内
+    wx = clamp(wx, 40, WORLD_W - 40);
+    wy = clamp(wy, 60, this.t.waterY - 30);
     if (!this.pendingMark) {
       if (this.pending === "teleport" && Math.hypot(wx - this.cur.x, wy - this.cur.y) > TELEPORT_RANGE) {
         this._banner("超出传送范围（最远 " + TELEPORT_RANGE + "）");
         return;
       }
-      if (this.pending === "teleport" && (this.t.solid(wx, wy) || this.t.solid(wx, wy - 12) || wy > this.t.waterY - 20)) {
+      if (this.pending === "teleport" && (this.t.solid(wx, wy) || this.t.solid(wx, wy - 24) || this.t.solid(wx, wy - 28) || wy > this.t.waterY - 20)) {
         this._banner("这里不能传送");
         return;
       }
@@ -1422,7 +1448,7 @@ export class Battle {
       this._afterShot(true);
     } else if (this.pending === "teleport") {
       if (this.ammo.teleport <= 0) return;
-      if (this.t.solid(x, y) || this.t.solid(x, y - 12) || y > this.t.waterY - 20) {
+      if (this.t.solid(x, y) || this.t.solid(x, y - 24) || this.t.solid(x, y - 28) || y > this.t.waterY - 20) {
         this._banner("这里不能传送");
         this.pendingMark = null;
         return;
@@ -1519,10 +1545,18 @@ export class Battle {
     if (this.weapon !== "homing" || this.phase !== "control") return false;
     if (!this._canControl() && !this._aiControl()) return false;
     const y = Math.min(wy, this.t.waterY - 12);
-    this.homeTarget = { x: wx, y };
-    this.homeMark = { x: wx, y };
+    // 优先：14px 内命中敌方虫子则锁虫子对象（会跟随目标移动）
+    const foe = this._hitWorm(wx, y, this.cur, true);
+    if (foe && foe.team !== this.cur.team) {
+      this.homeTarget = foe;
+      this.homeMark = { x: foe.x, y: Math.min(foe.y - 12, this.t.waterY - 48) };
+      this._banner("已锁定 " + foe.name);
+    } else {
+      this.homeTarget = { x: wx, y };
+      this.homeMark = { x: wx, y };
+      this._banner("目标已锁定，可以开火");
+    }
     this.homeLocked = true;
-    this._banner("目标已锁定，可以开火");
     Sfx.select();
     return true;
   }
@@ -1533,7 +1567,7 @@ export class Battle {
       x: dir > 0 ? -80 : WORLD_W + 80,
       y: 70,
       vx: dir * 6.5,
-      drops: [0, 1, 2, 3, 4].map((i) => tx - dir * 90 + i * 28 * dir),
+      drops: [0, 1, 2, 3, 4].map((i) => tx - dir * 56 + i * 28 * dir),
       dropped: 0,
       team: this.turnTeam,
     };
@@ -1624,15 +1658,12 @@ export class Battle {
           break;
         }
         if (p.y > this.t.waterY + 6) {
-          if (p.fuse > 0 || p.kind === "peel" || p.kind === "banana" || p.kind === "bomblet" || p.kind === "cluster") {
-            this._detonate(p);
-          } else {
-            this._splash(p.x, this.t.waterY);
-          }
+          // 对照百战天虫：任何投掷物落水都不爆炸，只溅水花
+          this._splash(p.x, this.t.waterY);
           dead = true;
           break;
         }
-        const hitW = p.kind === "grenade" ? null : this._hitWorm(p.x, p.y, p.owner, p.kind === "homing");
+        const hitW = this._hitWorm(p.x, p.y, p.owner, p.kind === "homing");
         const hitT = this.t.solid(p.x, p.y);
         if (hitT || hitW) {
           if (p.bounce > 0 && !hitW) {
@@ -1711,7 +1742,7 @@ export class Battle {
     }
     if (p.kind === "banana") {
       this._explode(p.x, p.y, 30, 22, 30, p.owner);
-      this._log("香蕉炸弹分裂为 3 枚小子弹", p.owner && p.owner.team, "hurt");
+      this._log("香蕉炸弹分裂为 5 枚小子弹", p.owner && p.owner.team, "hurt");
       for (let i = 0; i < 5; i++) {
         const a = -Math.PI / 2 + (i - 2) * 0.55 + (this.rng() - 0.5) * 0.2;
         this.spawnQ.push(this._proj({
@@ -2091,6 +2122,19 @@ export class Battle {
     }
     this.toolT -= STEP;
     const d = aimDir(w);
+    // 喷火枪/钻头对前方 22px 内虫子每 0.1s 造成 4-8 伤害
+    this.toolHitT = (this.toolHitT || 0) - STEP;
+    if (this.toolHitT <= 0) {
+      this.toolHitT = 0.1;
+      const fx = w.x + d.x * 18;
+      const fy = w.y - 8 + d.y * 14;
+      for (const o of this._worms()) {
+        if (!o.alive || o === w) continue;
+        if (Math.hypot(o.x - fx, o.y - 10 - fy) < 22) {
+          this._hurt(o, 4 + (this.rng() * 5 | 0), d.x * 1.2, -1.2, this.weapon === "drill" ? "被钻到" : "被烧到");
+        }
+      }
+    }
     if (this.weapon === "torch") {
       if (w.y + d.y * 1.15 > this.t.waterY - 24) {
         this.toolT = 0;
