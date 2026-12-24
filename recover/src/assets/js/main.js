@@ -55,7 +55,7 @@ const state = {
   vs: "ai",
   diff: "normal",
   count: 4,
-  turnTime: 20,
+  turnTime: 30,
   map: "random",
   side: 0,
   hotseatPick: "auto",
@@ -107,9 +107,9 @@ function fillSetup() {
     { v: 4, l: "4 人" },
   ], "count");
   chips($("opt-time"), [
-    { v: 20, l: "20 秒" },
     { v: 30, l: "30 秒" },
     { v: 45, l: "45 秒" },
+    { v: 60, l: "60 秒" },
   ], "turnTime");
   chips($("opt-orient"), [
     { v: "landscape", l: "横屏（推荐）" },

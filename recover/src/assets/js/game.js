@@ -29,7 +29,7 @@ function windFactor(kind) {
 }
 const MAX_CLIMB = 9;
 const WORM_HP = 100;
-const RETREAT = 3.0;
+const RETREAT = 4.0;
 const TELEPORT_RANGE = 560;
 
 export const WEAPON_LIST = [
@@ -45,6 +45,7 @@ export const WEAPON_LIST = [
   { id: "bat", name: "棒球棒", ammo: Infinity, group: "instant" },
   { id: "punch", name: "火焰拳", ammo: Infinity, group: "instant" },
   { id: "dynamite", name: "炸药", ammo: 2, group: "instant" },
+  { id: "mine", name: "地雷", ammo: 2, group: "instant" },
   { id: "rope", name: "忍者绳", ammo: 3, group: "tool" },
   { id: "jetpack", name: "喷气背包", ammo: 2, group: "tool" },
   { id: "torch", name: "喷火枪", ammo: 2, group: "tool" },
@@ -131,7 +132,7 @@ export class Battle {
     this.round = 1;
     this.phase = "start";
     this.phaseT = 0;
-    this.turnTime = config.mode === "blitz" ? 20 : config.mode === "train" ? 9999 : config.turnTime;
+    this.turnTime = config.mode === "blitz" ? 15 : config.mode === "train" ? 9999 : config.turnTime;
     this.timer = this.turnTime;
     this.retreat = 0;
     this.power = 0;
@@ -887,7 +888,7 @@ export class Battle {
     return ["bazooka", "homing", "grenade", "cluster", "banana", "holy"].includes(this.weapon);
   }
   _isInstant() {
-    return ["shotgun", "uzi", "bat", "punch", "dynamite", "rope", "jetpack", "torch", "drill", "girder"].includes(this.weapon);
+    return ["shotgun", "uzi", "bat", "punch", "dynamite", "mine", "rope", "jetpack", "torch", "drill", "girder"].includes(this.weapon);
   }
 
   _beginCharge() {
@@ -1083,6 +1084,23 @@ export class Battle {
         r: 5,
       }));
       this._afterShot(false);
+    } else if (id === "mine") {
+      // 在脚下放地雷：找虫子脚下 6px 处
+      const mx = w.x;
+      let my = w.y + 6;
+      // 如果脚下不是固体，往下找
+      let tries = 0;
+      while (!this.t.solid(mx, my) && tries < 30) { my += 2; tries++; }
+      if (tries >= 30 || my > this.t.waterY - 10) {
+        this._banner("脚下没地方放地雷");
+        return;
+      }
+      // 地雷在固体表面上方 4px
+      my -= 4;
+      this.t.mines.push({ x: mx, y: my, vx: 0, vy: 0, armed: false, fuse: 1.6, boom: false, owner: w.team });
+      Sfx.click();
+      this._log(w.name + " 埋下地雷", w.team);
+      this._afterShot(true);
     } else if (id === "torch") {
       this.toolT = 2.2;
       this.phase = "tool";
@@ -1946,6 +1964,15 @@ export class Battle {
       if (m.boom) continue;
       m.vx = m.vx || 0;
       m.vy = m.vy || 0;
+      // 未 armed 的地雷：布置引信倒计时，结束后 armed
+      if (!m.armed) {
+        m.fuse = (m.fuse || 0) - STEP;
+        if (m.fuse <= 0) {
+          m.armed = true;
+          m.fuse = 0;
+        }
+        continue;
+      }
       m.vy += GRAVITY;
       m.x += m.vx;
       if (this.t.solid(m.x, m.y)) {
@@ -1972,6 +1999,7 @@ export class Battle {
         m.boom = true;
         continue;
       }
+      // 触发引信：虫子靠近后 1 秒爆炸
       if (m.fuse > 0) {
         m.fuse -= STEP;
         if (m.fuse <= 0) {
