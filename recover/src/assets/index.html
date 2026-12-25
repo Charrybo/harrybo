@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>美伊大战</title>
+  <link rel="preload" as="video" href="assets/intro.mp4" type="video/mp4" fetchpriority="high" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#1e4fa0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="美伊大战" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+  <script>
+    window.__WORMFRONT_ANDROID__ = window.__WORMFRONT_ANDROID__ === true || location.hostname === "app.wormfront.local";
+    if (window.__WORMFRONT_ANDROID__) document.documentElement.classList.add("android-shell");
+  </script>
+</head>
+<body>
+  <div id="rotate-gate" class="screen hidden" aria-hidden="true">
+    <div class="phone-hint" aria-hidden="true"></div>
+    <h2>请横过来玩</h2>
+    <p>横屏效果更佳</p>
+    <button type="button" class="btn-ghost" id="btn-use-portrait" data-label="仍用竖屏" aria-label="仍用竖屏"></button>
+  </div>
+
+  <div id="screen-intro" class="screen">
+    <video
+      id="intro-video"
+      playsinline="true"
+      webkit-playsinline="true"
+      x5-playsinline="true"
+      x5-video-player-type="h5"
+      muted
+      autoplay
+      preload="auto"
+      fetchpriority="high"
+    >
+      <source src="assets/intro.mp4" type="video/mp4" />
+    </video>
+    <div id="intro-hint">点击跳过</div>
+  </div>
+
+  <div id="screen-menu" class="screen">
+    <div class="hero-wrap" role="img" aria-label="美伊大战"></div>
+    <div class="menu-overlay">
+      <div class="menu-top">
+        <button type="button" class="title-hit" id="title-plate" aria-label="美伊大战">
+          <img src="assets/title.png" alt="美伊大战" class="title-art" />
+        </button>
+        <img src="assets/subtitle.png" alt="美军 vs 伊军" class="sub-art" />
+        <img src="assets/tagline.png" alt="回合制炮弹对决" class="tag-art" />
+        <div class="author" id="author-credit">作者 Harrybo</div>
+        <div class="menu-actions">
+          <button class="btn-ghost" id="btn-how" data-label="怎么玩" aria-label="怎么玩"></button>
+          <button class="btn-main" id="btn-play" data-label="开始作战" aria-label="开始作战"></button>
+          <button class="btn-ghost" id="btn-train" data-label="训练场" aria-label="训练场"></button>
+        </div>
+      </div>
+      <div class="menu-bottom">
+        <div class="qr-box" id="qr-box">
+          <img id="qr-img" src="assets/qr.png?v=mei" width="120" height="120" alt="扫码下载" />
+          <div class="qr-cap" id="qr-cap">扫码下载</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-setup" class="screen hidden">
+    <div class="sky-deco"></div>
+    <div class="setup-card">
+      <div class="logo"><div class="title-plate"><h1>备战</h1></div></div>
+      <div class="setup-grid">
+        <label>模式</label>
+        <div class="chips" id="opt-mode"></div>
+        <label>对手</label>
+        <div class="chips" id="opt-vs"></div>
+        <label id="lbl-side">阵营</label>
+        <div class="chips" id="opt-side"></div>
+        <label>难度</label>
+        <div class="chips" id="opt-diff"></div>
+        <label>每队</label>
+        <div class="chips" id="opt-count"></div>
+        <label>回合</label>
+        <div class="chips" id="opt-time"></div>
+        <label>画面</label>
+        <div class="chips" id="opt-orient"></div>
+        <label>地图</label>
+        <div class="chips" id="opt-map"></div>
+      </div>
+      <div class="row">
+        <button class="btn-ghost" id="btn-setup-back" data-label="返回" aria-label="返回"></button>
+        <button class="btn-main" id="btn-setup-go" data-label="开战" aria-label="开战"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-how" class="screen hidden">
+    <div class="sky-deco"></div>
+    <div class="how-card">
+      <h2>怎么玩</h2>
+      <p>美军和伊军轮流行动，规则跟原版百战天虫同一套：先走位瞄准，再按住开火键蓄力开炮。打掉对方全部士兵就赢。</p>
+      <h3>目标</h3>
+      <p>把对方炸死、摔死或打进水里。己方全灭则失败。经典模式在 12 回合后进入突然死亡：生命被削到 1，水面每回合上涨。</p>
+      <h3>回合</h3>
+      <p>镜头先对准当前士兵，提示出手后计时才开始。双人轮流可在备战里选「自动顺序」或「手动选人」。手动选人时走动或开火前可点己方队员或按 Tab 换人。拖开画面或双指缩放后松手不会开火。有效时间内点了开火，倒计时立刻停住，等这发打完、人站稳后再轮换；若开火的人还活着，会提示「还可走位」约 3 秒。落水或被炸死立刻换边。没开炮则时间耗尽直接换边。横屏竖屏都能玩。</p>
+      <h3>画面缩放</h3>
+      <p>电脑：滚轮默认调瞄准（弹道高低）。按住 <kbd>Ctrl</kbd>（Mac 用 <kbd>⌘</kbd>）再滚轮，对准鼠标位置放大缩小。键盘 <kbd>+</kbd> 放大、<kbd>-</kbd> 缩小、<kbd>0</kbd> 恢复默认并回到当前士兵。触屏：双指捏合缩放。拖开画面后镜头停在你拖到的位置，不会自己弹回去；新回合或按 <kbd>0</kbd> 才会回到当前士兵。</p>
+      <h3>键盘</h3>
+      <p><kbd>A</kbd><kbd>D</kbd> 或 <kbd>←</kbd><kbd>→</kbd> 走路 · <kbd>W</kbd><kbd>S</kbd> 或 <kbd>↑</kbd><kbd>↓</kbd> 瞄准 · <kbd>空格</kbd> 向前跳（偏低、主要往前平移） · <kbd>Shift</kbd> 后空翻（更高、向后翻并在空中转一圈；每回合每人只能跳一次，落地后不能再跳；空中可以开火或升龙拳） · 按住 <kbd>Enter</kbd> 蓄力开火 · <kbd>Tab</kbd> 换人（走动前） · <kbd>Q</kbd><kbd>E</kbd> 切武器 · <kbd>R</kbd> 武器箱 · <kbd>+</kbd><kbd>-</kbd> 缩放 · <kbd>0</kbd> 复位镜头 · <kbd>Esc</kbd> 暂停</p>
+      <h3>鼠标</h3>
+      <p>拖动画布挪镜头，松开后画面停住且不会出手。滚轮调瞄准。按住 <kbd>Ctrl</kbd> 再滚轮缩放。点己方队员换人（走动或开火前，手动选人时）。点地图只看、不会开火。空袭、传送：先点落点，再点一次确认。跟踪导弹：先点位置锁定，再开火。点左上角两条血条可把镜头转到该队。</p>
+      <h3>触屏</h3>
+      <p>左下走路跳跃，右侧细条上下滑瞄准，右下按住「开火」蓄力（手指滑出按钮也不会松）。点底部装备栏打开武器箱。拖地图挪镜头或双指缩放，松手不会出手。空袭/传送先点落点再点一次确认。跟踪导弹先点位置锁定再开火。忍者绳对准地形射出，钩住后左右荡、上下收放。喷气背包按开火启动，按住开火喷气，燃料耗尽或再点跳关闭。</p>
+      <h3>弹道</h3>
+      <p>火箭吃重力和风力，碰地形或人就炸。风力 0.0～10.0 级，风越大偏得越狠；炮弹在空中飞得越久，被风越推越开，高抛比平射明显。轻点蓄力可打近处，后段仍能打满。手雷、集束、香蕉会弹跳，到引信时间才炸。跟踪导弹、空袭、集束、香蕉、神圣手雷需捡空投补给（带降落伞）。本方队员本回合若被炸伤或踩雷，立刻结束回合。点画面上的「引信 N 秒」可在 1–5 秒间切换。爆炸挖地形、击退、溅射。</p>
+      <h3>武器</h3>
+      <p><b>火箭筒</b>：按住开火蓄力，抛物线飞行，全程吃风，碰到地形或人爆炸挖坑。前方有障碍仍可开火，炮弹会打在障碍上爆炸。</p>
+      <p><b>跟踪导弹</b>：先点地图上任意位置锁定目标，再蓄力发射。蓄力越久，沿瞄准方向飞得越远，然后再转向锁定点。空投获得。</p>
+      <p><b>空袭</b>：点地图落点，再点一次确认，飞机飞过投弹。空投获得。</p>
+      <p><b>手雷 / 集束 / 香蕉</b>：蓄力投出，落地会弹。手雷几乎不受风，碰到人不会炸，到引信时间才爆炸；集束先炸再弹出小雷；香蕉裂成小香蕉。点「引信」可在 1–5 秒切换。集束和香蕉需空投。</p>
+      <p><b>神圣手雷</b>：大威力，几乎不受风，约 3 秒后爆。空投获得。</p>
+      <p><b>散弹枪</b>：点一下打出一簇弹丸，单发威力小、覆盖面大，可连开两发。</p>
+      <p><b>冲锋枪</b>：点一下连射较长时间，单发威力小，适合扫射。</p>
+      <p><b>棒球棒</b>：贴身挥棒，伤害很低，主要把人朝前方打飞。</p>
+      <p><b>火焰拳</b>：跳起向上打出一记带火焰的拳头，把人往上打飞。</p>
+      <p><b>炸药</b>：放在脚边，约 5 秒后大爆炸，自己也要跑开。</p>
+      <p><b>忍者绳</b>：对准凸出的地形开火射出。钩住后左右荡、上下收放绳子；再跳可松开。</p>
+      <p><b>喷气背包</b>：点开火启动，按住开火或上键喷气，燃料用完落地。再点跳可提前关闭。</p>
+      <p><b>喷火枪</b>：沿瞄准方向边走边烧，把土烧掉开路。</p>
+      <p><b>钻头</b>：向下钻进地形，在脚下挖通道。</p>
+      <p><b>传送</b>：点落点，再点一次确认。人会从原地淡出、在落点闪现。</p>
+      <p><b>桥板</b>：用瞄准调整角度，点开火在身前放下一块木板当桥。</p>
+      <p><b>跳过</b>：结束本回合。<b>投降</b>：本队全部阵亡。</p>
+      <p>训练场里点己方队员或按 Tab 可换人，道具不限量，跳跃次数不限；左右滑动风力条可调风向和风力，方便试弹道。</p>
+      <div class="row"><button class="btn-main" id="btn-how-back" data-label="知道了" aria-label="知道了"></button></div>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <canvas id="game"></canvas>
+    <button id="bar-us" class="team-hit" type="button" aria-label="查看美军"></button>
+    <button id="bar-ir" class="team-hit" type="button" aria-label="查看伊军"></button>
+    <button id="mute-btn" type="button" data-label="声开" aria-label="声开"></button>
+    <button id="pause-btn" type="button" data-label="暂停" aria-label="暂停"></button>
+    <button id="weapon-btn" type="button" aria-label="武器">
+      <canvas id="wep-now-icon" width="72" height="48"></canvas>
+      <span class="wep-now-meta">
+        <span id="wep-now-name" data-label="火箭筒"></span>
+        <span id="wep-now-ammo" data-label=""></span>
+      </span>
+    </button>
+    <div id="wep-fuse" class="hidden" data-label="引信 3 秒"></div>
+    <div id="banner"></div>
+    <div id="log"></div>
+    <div id="weapon-panel">
+      <div class="wep-head">
+        <b data-label="武器箱"></b>
+        <span id="wep-head-cur" data-label="当前：火箭筒"></span>
+        <button type="button" id="wep-close" class="btn-ghost" data-label="收起" aria-label="收起"></button>
+      </div>
+      <div id="weapon-grid"></div>
+    </div>
+    <div id="touch">
+      <div id="aim-slide" aria-label="瞄准滑动"></div>
+      <div class="pad left">
+        <button class="tbtn" data-act="jump" type="button" data-label="跳" aria-label="跳"></button>
+        <button class="tbtn" data-act="left" type="button" data-label="左" aria-label="左"></button>
+        <button class="tbtn" data-act="right" type="button" data-label="右" aria-label="右"></button>
+        <button class="tbtn" data-act="flip" type="button" data-label="翻" aria-label="翻"></button>
+      </div>
+      <div class="pad right">
+        <button class="tbtn" data-act="aimup" type="button" data-label="瞄↑" aria-label="瞄上"></button>
+        <button class="tbtn fire" data-act="fire" type="button" data-label="开火" aria-label="开火"></button>
+        <button class="tbtn" data-act="aimdn" type="button" data-label="瞄↓" aria-label="瞄下"></button>
+      </div>
+    </div>
+    <div id="pause-overlay" class="screen hidden" style="background:rgba(0,0,0,0.53);z-index:20">
+      <div class="menu-card" style="min-width:280px">
+        <div class="logo"><h1 style="font-size:32px" data-label="暂停"></h1></div>
+        <div class="row"><button class="btn-main" id="btn-resume" data-label="继续" aria-label="继续"></button></div>
+        <div class="row"><button class="btn-ghost" id="btn-quit" data-label="回菜单" aria-label="回菜单"></button></div>
+        <div class="row"><button class="btn-ghost" id="btn-exit" data-label="退出游戏" aria-label="退出游戏"></button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-result" class="screen hidden">
+    <div class="sky-deco"></div>
+    <div class="result-card">
+      <h2 id="result-title">美军获胜</h2>
+      <div class="score" id="result-sub"></div>
+      <div class="row">
+        <button class="btn-main" id="btn-again" data-label="再来一局" aria-label="再来一局"></button>
+        <button class="btn-ghost" id="btn-result-menu" data-label="回菜单" aria-label="回菜单"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="qr-pop" class="screen hidden" style="background:rgba(0,0,0,0.67);z-index:40">
+    <div class="menu-card" style="min-width:260px;text-align:center">
+      <img id="qr-big" src="assets/qr.png?v=mei" width="220" height="220" alt="扫码下载" />
+      <p style="margin:10px 8px 0;font-weight:800;font-size:14px;line-height:1.5">用微信扫一扫打开。</p>
+      <div class="row"><button class="btn-main" id="qr-pop-close" type="button" data-label="关闭" aria-label="关闭"></button></div>
+    </div>
+  </div>
+
+  <script>
+    window.__WORMFRONT_ANDROID__ = window.__WORMFRONT_ANDROID__ === true || location.hostname === "app.wormfront.local";
+  </script>
+  <script src="./js/compat.js"></script>
+  <script type="module" src="./js/main.js"></script>
+  <script nomodule>
+    var d = document.createElement("div");
+    d.setAttribute("style", "padding:16px 18px;background:#1a1e24;color:#ffe56a;font-size:16px;line-height:1.55;font-family:sans-serif;");
+    d.appendChild(document.createTextNode("当前浏览器太旧，无法运行本游戏。请用系统自带浏览器打开，或升级微信后再试。"));
+    document.body.insertBefore(d, document.body.firstChild);
+  </script>
+</body>
+</html>
